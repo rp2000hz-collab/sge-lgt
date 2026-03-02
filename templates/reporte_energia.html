@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}Reporte Energético — La Gran Tolima{% endblock %}
+
+{% block content %}
+<h5 class="mt-3 mb-3 fw-bold" style="color:var(--lgt-nav)">
+  <i class="bi bi-lightning-charge"></i> Reporte Energético
+</h5>
+
+<!-- Formulario de ingreso de datos -->
+<div class="card mb-3">
+  <div class="card-header py-2">
+    <strong>Ingresar datos del período</strong>
+    <small class="text-muted ms-1">— obligatorio para calcular KPIs</small>
+  </div>
+  <div class="card-body py-3">
+    <form method="POST" action="/reportes/energia" id="formEnergia">
+
+      <!-- Período -->
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label class="form-label small mb-0 text-muted">Fecha inicio *</label>
+          <input type="date" class="form-control form-control-sm" name="fecha_inicio"
+                 value="{{ hoy }}" required>
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-0 text-muted">Fecha fin *</label>
+          <input type="date" class="form-control form-control-sm" name="fecha_fin"
+                 value="{{ hoy }}" required>
+        </div>
+      </div>
+
+      <!-- Método -->
+      <p class="small fw-bold text-muted mb-2">Método de captura *</p>
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <div class="form-check border rounded p-2" id="tab-medidor" style="cursor:pointer"
+               onclick="setMetodo('medidor')">
+            <input class="form-check-input" type="radio" name="metodo" value="medidor"
+                   id="metodoMedidor" checked onchange="setMetodo('medidor')">
+            <label class="form-check-label small fw-bold" for="metodoMedidor">
+              <i class="bi bi-speedometer2"></i> Lecturas del medidor
+            </label>
+            <small class="d-block text-muted">kWh inicio y kWh fin</small>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="form-check border rounded p-2" id="tab-recibo" style="cursor:pointer"
+               onclick="setMetodo('recibo')">
+            <input class="form-check-input" type="radio" name="metodo" value="recibo"
+                   id="metodoRecibo" onchange="setMetodo('recibo')">
+            <label class="form-check-label small fw-bold" for="metodoRecibo">
+              <i class="bi bi-receipt"></i> Valor del recibo
+            </label>
+            <small class="d-block text-muted">kWh total + COP del período</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Campos medidor -->
+      <div id="campos-medidor">
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small mb-0 text-muted">kWh inicio (lectura inicial)</label>
+            <input type="number" step="0.01" min="0" class="form-control form-control-sm"
+                   name="kwh_inicio" id="kwhInicio" placeholder="Ej: 12450.5"
+                   oninput="calcKwhTotal()">
+          </div>
+          <div class="col-6">
+            <label class="form-label small mb-0 text-muted">kWh fin (lectura final)</label>
+            <input type="number" step="0.01" min="0" class="form-control form-control-sm"
+                   name="kwh_fin" id="kwhFin" placeholder="Ej: 15980.2"
+                   oninput="calcKwhTotal()">
+          </div>
+          <div class="col-12">
+            <div class="p-2 rounded small text-center" style="background:#EAF3F0">
+              kWh consumidos = <strong id="kwhCalculado">—</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Campos recibo -->
+      <div id="campos-recibo" style="display:none">
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small mb-0 text-muted">kWh totales del recibo</label>
+            <input type="number" step="0.01" min="0" class="form-control form-control-sm"
+                   name="kwh_total" placeholder="Ej: 3520">
+          </div>
+          <div class="col-6">
+            <label class="form-label small mb-0 text-muted">Valor total recibo (COP)</label>
+            <input type="number" min="0" class="form-control form-control-sm"
+                   name="valor_recibo" placeholder="Ej: 3560000">
+          </div>
+        </div>
+      </div>
+
+      <!-- Solar (opcional) -->
+      <div class="row g-2 mb-3">
+        <div class="col-12">
+          <label class="form-label small mb-0 text-muted">
+            <i class="bi bi-sun"></i> Producción solar FV del período (kWh) — opcional
+          </label>
+          <input type="number" step="0.01" min="0" class="form-control form-control-sm"
+                 name="kwh_solar" placeholder="Ej: 1016 (si el sistema solar está activo)">
+        </div>
+        <div class="col-12">
+          <label class="form-label small mb-0 text-muted">Valor del recibo COP (si aplica)</label>
+          <input type="number" min="0" class="form-control form-control-sm"
+                 name="valor_recibo" id="valorRecibo2" placeholder="Ej: 3560000">
+        </div>
+      </div>
+
+      <!-- Notas -->
+      <div class="mb-3">
+        <label class="form-label small mb-0 text-muted">Notas del período (opcional)</label>
+        <input type="text" class="form-control form-control-sm" name="notas"
+               placeholder="Ej: semana de alta producción navideña, equipo en reparación...">
+      </div>
+
+      <button type="submit" class="btn btn-lgt-accent w-100">
+        <i class="bi bi-calculator"></i> Calcular KPIs del período
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- KPIs calculados (solo si POST fue exitoso) -->
+{% if kpis %}
+<div class="card mb-3" style="border-top:3px solid var(--lgt-accent)">
+  <div class="card-header py-2">
+    <i class="bi bi-bar-chart-fill" style="color:var(--lgt-accent)"></i>
+    <strong>KPIs del período</strong>
+    <small class="text-muted ms-1">{{ lectura.fecha_inicio }} → {{ lectura.fecha_fin }}</small>
+  </div>
+  <div class="card-body py-2">
+    <div class="row g-2 mb-2">
+      <!-- Consumo neto -->
+      <div class="col-6">
+        <div class="kpi-card {% if kpis.var_lbe < 0 %}kpi-mejora{% else %}kpi-alerta{% endif %}">
+          <div class="kpi-val">{{ kpis.kwh_neto }}</div>
+          <div class="kpi-label">kWh consumidos neto</div>
+          <small class="text-muted">Equivale a ~{{ kpis.kwh_mes_equiv }} kWh/mes</small>
+        </div>
+      </div>
+      <!-- Solar -->
+      <div class="col-6">
+        <div class="kpi-card kpi-mejora">
+          <div class="kpi-val">{{ kpis.pct_solar }}%</div>
+          <div class="kpi-label">Generación solar</div>
+          <small class="text-muted">{{ kpis.kwh_solar }} kWh FV</small>
+        </div>
+      </div>
+      <!-- EnPI -->
+      <div class="col-6">
+        <div class="kpi-card kpi-neutro">
+          {% if kpis.enpi %}
+          <div class="kpi-val">{{ kpis.enpi }}</div>
+          <div class="kpi-label">EnPI (kWh/1.000 und)</div>
+          <small class="text-muted">Ref. piloto: 41,25</small>
+          {% else %}
+          <div class="kpi-val text-muted">—</div>
+          <div class="kpi-label">EnPI (insuf. datos prod.)</div>
+          {% endif %}
+        </div>
+      </div>
+      <!-- Costo/und -->
+      <div class="col-6">
+        <div class="kpi-card kpi-neutro">
+          {% if kpis.costo_und %}
+          <div class="kpi-val">$ {{ "{:,.0f}".format(kpis.costo_und) }}</div>
+          <div class="kpi-label">COP por unidad vendida</div>
+          {% else %}
+          <div class="kpi-val text-muted">—</div>
+          <div class="kpi-label">COP/und (sin recibo)</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Variaciones -->
+    <div class="list-group list-group-flush">
+      <div class="list-group-item py-2 d-flex justify-content-between">
+        <span class="small">vs. LBE 2024 ({{ kpis.lbe_2024 }} kWh/mes)</span>
+        <span class="fw-bold {% if kpis.var_lbe < 0 %}text-success{% else %}text-danger{% endif %}">
+          {% if kpis.var_lbe < 0 %}<i class="bi bi-arrow-down"></i>{% else %}<i class="bi bi-arrow-up"></i>{% endif %}
+          {{ kpis.var_lbe }}%
+        </span>
+      </div>
+      {% if kpis.var_anterior is not none %}
+      <div class="list-group-item py-2 d-flex justify-content-between">
+        <span class="small">vs. período anterior</span>
+        <span class="fw-bold {% if kpis.var_anterior < 0 %}text-success{% else %}text-danger{% endif %}">
+          {% if kpis.var_anterior < 0 %}<i class="bi bi-arrow-down"></i>{% else %}<i class="bi bi-arrow-up"></i>{% endif %}
+          {{ kpis.var_anterior }}%
+        </span>
+      </div>
+      {% endif %}
+      <div class="list-group-item py-2 d-flex justify-content-between">
+        <span class="small">Unidades vendidas en el período</span>
+        <span class="fw-bold">{{ "{:,}".format(kpis.total_ventas) }}</span>
+      </div>
+    </div>
+
+    <!-- Exportar memoria IA -->
+    <div class="mt-3">
+      <a href="/exportar/energia/json?fecha_ini={{ lectura.fecha_inicio }}&fecha_fin={{ lectura.fecha_fin }}"
+         class="btn btn-sm btn-outline-secondary w-100">
+        <i class="bi bi-robot"></i> Exportar memoria para análisis IA (JSON)
+      </a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Historial de lecturas -->
+{% if lecturas_hist %}
+<div class="card mb-3">
+  <div class="card-header py-2"><strong>Historial de lecturas energéticas</strong></div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead>
+        <tr>
+          <th>Período</th>
+          <th class="text-end">kWh</th>
+          <th class="text-end">Solar</th>
+          <th class="text-end">Recibo</th>
+          <th>Método</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in lecturas_hist %}
+        <tr>
+          <td class="small">{{ l.fecha_inicio }}<br>
+            <span class="text-muted">→ {{ l.fecha_fin }}</span>
+          </td>
+          <td class="text-end fw-bold">{{ l.kwh_total }}</td>
+          <td class="text-end text-success">{{ l.kwh_solar if l.kwh_solar else '—' }}</td>
+          <td class="text-end text-muted small">
+            {% if l.valor_recibo %}$ {{ "{:,.0f}".format(l.valor_recibo) }}{% else %}—{% endif %}
+          </td>
+          <td><span class="badge bg-secondary">{{ l.metodo }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="text-center text-muted py-3">
+  <i class="bi bi-inbox fs-2 d-block mb-1"></i>
+  Aún no hay lecturas registradas.
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function setMetodo(m) {
+  document.getElementById('campos-medidor').style.display = m === 'medidor' ? '' : 'none';
+  document.getElementById('campos-recibo').style.display  = m === 'recibo'  ? '' : 'none';
+  document.getElementById('metodoMedidor').checked = m === 'medidor';
+  document.getElementById('metodoRecibo').checked  = m === 'recibo';
+}
+
+function calcKwhTotal() {
+  const ini = parseFloat(document.getElementById('kwhInicio').value || 0);
+  const fin = parseFloat(document.getElementById('kwhFin').value || 0);
+  const total = fin - ini;
+  document.getElementById('kwhCalculado').textContent = total > 0 ? total.toFixed(2) + ' kWh' : '—';
+}
+</script>
+{% endblock %}

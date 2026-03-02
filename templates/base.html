@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>{% block title %}La Gran Tolima{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+
+<!-- Navbar superior -->
+<nav class="navbar navbar-dark bg-lgt sticky-top shadow-sm">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="/">
+      <i class="bi bi-lightning-charge-fill"></i> La Gran Tolima
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav mt-2">
+        <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-house-fill"></i> Inicio</a></li>
+        <li class="nav-item"><a class="nav-link" href="/registro?area=Panaderia"><i class="bi bi-bread-slice"></i> Registro Pan</a></li>
+        <li class="nav-item"><a class="nav-link" href="/registro?area=Pasteleria"><i class="bi bi-cake2"></i> Registro Pastelería</a></li>
+        <li class="nav-item"><a class="nav-link" href="/historial"><i class="bi bi-bar-chart-line"></i> Historial</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-file-earmark-bar-graph"></i> Reportes
+          </a>
+          <ul class="dropdown-menu dropdown-menu-dark">
+            <li><a class="dropdown-item" href="/reportes/produccion"><i class="bi bi-box-seam"></i> Producción</a></li>
+            <li><a class="dropdown-item" href="/reportes/energia"><i class="bi bi-lightning"></i> Energía</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="/exportar"><i class="bi bi-download"></i> Exportar datos</a></li>
+          </ul>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="/mantenimiento"><i class="bi bi-tools"></i> Equipos</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Alertas flash -->
+<div class="container-fluid mt-2 px-2">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ 'success' if cat=='success' else ('danger' if cat=='danger' else 'warning') }} alert-dismissible fade show py-2" role="alert">
+        {{ msg }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<!-- Contenido -->
+<main class="container-fluid px-2 pb-5">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- Navbar inferior mobile (6 ítems con scroll) -->
+<nav class="navbar fixed-bottom border-top shadow-sm d-flex justify-content-around py-1">
+  <a href="/" class="btn btn-sm text-center text-secondary">
+    <i class="bi bi-house-fill fs-5 d-block"></i><small>Inicio</small>
+  </a>
+  <a href="/registro?area=Panaderia" class="btn btn-sm text-center" style="color:var(--lgt-pan)">
+    <i class="bi bi-bread-slice fs-5 d-block"></i><small>Pan</small>
+  </a>
+  <a href="/registro?area=Pasteleria" class="btn btn-sm text-center" style="color:var(--lgt-pastel)">
+    <i class="bi bi-cake2 fs-5 d-block"></i><small>Pastelería</small>
+  </a>
+  <a href="/historial" class="btn btn-sm text-center text-primary">
+    <i class="bi bi-bar-chart-line fs-5 d-block"></i><small>Historial</small>
+  </a>
+  <a href="/reportes/produccion" class="btn btn-sm text-center" style="color:var(--lgt-accent)">
+    <i class="bi bi-file-earmark-bar-graph fs-5 d-block"></i><small>Reportes</small>
+  </a>
+  <a href="/mantenimiento" class="btn btn-sm text-center text-dark">
+    <i class="bi bi-tools fs-5 d-block"></i><small>Equipos</small>
+  </a>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

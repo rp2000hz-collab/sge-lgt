@@ -1,0 +1,138 @@
+/* La Gran Tolima — App EE · Paleta suave 2025 */
+
+/* ── Variables de color ──────────────────────────────────────────────── */
+:root {
+  --lgt-nav:       #2D4A3E;   /* verde bosque oscuro — navbar */
+  --lgt-nav-text:  #D4E8D4;   /* verde claro — texto en navbar */
+  --lgt-pan:       #7D4E1C;   /* ámbar tostado — panadería */
+  --lgt-pastel:    #7B4F8A;   /* mauve — pastelería */
+  --lgt-bg:        #F5F2EE;   /* blanco cálido — fondo general */
+  --lgt-card:      #FFFFFF;
+  --lgt-accent:    #4A7C59;   /* verde salvia — acentos positivos */
+  --lgt-muted:     #6B7280;   /* gris medio */
+  --lgt-border:    #E0D9D0;   /* borde suave */
+  --lgt-alert:     #B45309;   /* naranja oscuro — alertas */
+  --lgt-text:      #2C2C2C;
+}
+
+/* ── Base ────────────────────────────────────────────────────────────── */
+body {
+  padding-bottom: 72px;
+  font-size: 15px;
+  background-color: var(--lgt-bg);
+  color: var(--lgt-text);
+}
+
+/* ── Navbar ──────────────────────────────────────────────────────────── */
+.bg-lgt { background-color: var(--lgt-nav) !important; }
+.navbar.bg-lgt .navbar-brand,
+.navbar.bg-lgt .nav-link { color: var(--lgt-nav-text) !important; }
+.navbar.bg-lgt .nav-link:hover { color: #FFFFFF !important; }
+.navbar.bg-lgt .navbar-toggler { border-color: var(--lgt-nav-text); }
+.navbar.bg-lgt .navbar-toggler-icon {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28212%2C232%2C212%2C0.85%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+/* ── Colores de área ─────────────────────────────────────────────────── */
+.bg-lgt-pan        { background-color: var(--lgt-pan) !important; }
+.bg-lgt-pastel     { background-color: var(--lgt-pastel) !important; }
+.bg-lgt-accent     { background-color: var(--lgt-accent) !important; }
+.text-lgt-pan      { color: var(--lgt-pan) !important; }
+.text-lgt-pastel   { color: var(--lgt-pastel) !important; }
+.text-lgt-accent   { color: var(--lgt-accent) !important; }
+.border-lgt-pan    { border-color: var(--lgt-pan) !important; }
+.border-lgt-pastel { border-color: var(--lgt-pastel) !important; }
+
+/* ── Botones custom ──────────────────────────────────────────────────── */
+.btn-lgt-pan {
+  background-color: var(--lgt-pan);
+  color: #fff;
+  border: none;
+}
+.btn-lgt-pan:hover { background-color: #9A6025; color: #fff; }
+
+.btn-lgt-pastel {
+  background-color: var(--lgt-pastel);
+  color: #fff;
+  border: none;
+}
+.btn-lgt-pastel:hover { background-color: #9A63AA; color: #fff; }
+
+.btn-lgt-accent {
+  background-color: var(--lgt-accent);
+  color: #fff;
+  border: none;
+}
+.btn-lgt-accent:hover { background-color: #3A6A49; color: #fff; }
+
+.btn-outline-lgt-pan {
+  color: var(--lgt-pan);
+  border-color: var(--lgt-pan);
+  background: transparent;
+}
+.btn-outline-lgt-pan:hover {
+  background-color: var(--lgt-pan);
+  color: #fff;
+}
+
+/* ── Cards ───────────────────────────────────────────────────────────── */
+.card { border-color: var(--lgt-border); }
+.card-header { background-color: #EDEAE5; border-bottom-color: var(--lgt-border); }
+
+/* Cards de producto más compactas */
+.producto-card .card-header { font-size: 0.9rem; }
+.producto-card .form-control-sm { font-size: 1rem; height: 2.4rem; }
+.producto-card.borrador .card-header { border-left: 4px solid var(--lgt-muted); }
+.producto-card.completo .card-header { border-left: 4px solid var(--lgt-accent); }
+
+/* ── Tips cards ──────────────────────────────────────────────────────── */
+.tip-ee    { background-color: #EAF3F0; border-left: 4px solid var(--lgt-accent); }
+.tip-kaizen { background-color: #F0EBF5; border-left: 4px solid var(--lgt-pastel); }
+
+/* ── Botones móvil ───────────────────────────────────────────────────── */
+.btn-lg { font-size: 1.1rem; }
+
+/* ── Tabla responsive ────────────────────────────────────────────────── */
+.table-sm td, .table-sm th { padding: 0.35rem 0.5rem; }
+.table thead th { background-color: #EDEAE5; }
+
+/* ── Badges ──────────────────────────────────────────────────────────── */
+.badge { font-size: 0.7rem; }
+.badge-borrador { background-color: var(--lgt-muted); color: #fff; }
+.badge-completo { background-color: var(--lgt-accent); color: #fff; }
+
+/* ── Cálculo resultado ───────────────────────────────────────────────── */
+[id^="calc_"] { font-size: 0.85rem; }
+
+/* ── Navbar inferior ─────────────────────────────────────────────────── */
+.fixed-bottom .btn { min-width: 52px; font-size: 0.62rem; }
+.fixed-bottom { background-color: #FAFAF8 !important; }
+
+/* ── Input number ────────────────────────────────────────────────────── */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { opacity: 1; }
+
+/* ── Alertas mantenimiento ───────────────────────────────────────────── */
+.alerta-vencido  { border-left: 4px solid #DC2626; }
+.alerta-proximo  { border-left: 4px solid var(--lgt-alert); }
+.alerta-sin-reg  { border-left: 4px solid var(--lgt-muted); }
+
+/* ── KPI cards (reporte energía) ─────────────────────────────────────── */
+.kpi-card { border: 1px solid var(--lgt-border); border-radius: 0.5rem; padding: 1rem; text-align: center; }
+.kpi-card .kpi-val { font-size: 1.6rem; font-weight: 700; color: var(--lgt-accent); }
+.kpi-card .kpi-label { font-size: 0.8rem; color: var(--lgt-muted); }
+.kpi-mejora  { border-top: 3px solid var(--lgt-accent); }
+.kpi-alerta  { border-top: 3px solid var(--lgt-alert); }
+.kpi-neutro  { border-top: 3px solid var(--lgt-muted); }
+
+/* ── Formulario reporte ──────────────────────────────────────────────── */
+.form-check-input:checked { background-color: var(--lgt-nav); border-color: var(--lgt-nav); }
+.form-control:focus, .form-select:focus {
+  border-color: var(--lgt-accent);
+  box-shadow: 0 0 0 0.2rem rgba(74,124,89,0.2);
+}
+
+/* ── Scrollbar suave ─────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--lgt-bg); }
+::-webkit-scrollbar-thumb { background: var(--lgt-border); border-radius: 3px; }

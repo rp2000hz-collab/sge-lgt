@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Reporte de Producción — La Gran Tolima{% endblock %}
+
+{% block content %}
+<h5 class="mt-3 mb-3 fw-bold" style="color:var(--lgt-nav)">
+  <i class="bi bi-file-earmark-bar-graph"></i> Reporte de Producción
+</h5>
+
+<!-- Formulario de filtro -->
+<div class="card mb-3">
+  <div class="card-header py-2"><strong>Filtros del reporte</strong></div>
+  <div class="card-body py-2">
+    <form method="GET" action="/reportes/produccion">
+      <div class="row g-2 mb-2">
+        <div class="col-6">
+          <label class="form-label small mb-0 text-muted">Fecha inicio</label>
+          <input type="date" class="form-control form-control-sm" name="fecha_ini"
+                 value="{{ fecha_ini }}" required>
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-0 text-muted">Fecha fin</label>
+          <input type="date" class="form-control form-control-sm" name="fecha_fin"
+                 value="{{ fecha_fin }}" required>
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-0 text-muted">Área</label>
+          <select class="form-select form-select-sm" name="area">
+            <option value="" {% if not area %}selected{% endif %}>Todas</option>
+            <option value="Panaderia"  {% if area=='Panaderia'  %}selected{% endif %}>Panadería</option>
+            <option value="Pasteleria" {% if area=='Pasteleria' %}selected{% endif %}>Pastelería</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-0 text-muted">Tipo</label>
+          <select class="form-select form-select-sm" name="tipo">
+            <option value="simple"          {% if tipo=='simple'          %}selected{% endif %}>Datos simples</option>
+            <option value="con_estadisticas" {% if tipo=='con_estadisticas' %}selected{% endif %}>Con estadísticas</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-lgt-accent btn-sm w-100">
+        <i class="bi bi-search"></i> Generar reporte
+      </button>
+    </form>
+  </div>
+</div>
+
+{% if consultado %}
+
+  {% if datos %}
+  <!-- Tarjetas de resumen -->
+  <div class="row g-2 mb-3">
+    <div class="col-6">
+      <div class="kpi-card kpi-mejora">
+        <div class="kpi-val">{{ "{:,}".format(totales.total_ventas) }}</div>
+        <div class="kpi-label">Unidades vendidas</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="kpi-card kpi-neutro">
+        <div class="kpi-val">{{ "{:,}".format(totales.total_ingreso) }}</div>
+        <div class="kpi-label">Unidades producidas</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="kpi-card kpi-alerta">
+        <div class="kpi-val">{{ "{:,}".format(totales.total_debajas) }}</div>
+        <div class="kpi-label">Debajas (mermas)</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="kpi-card kpi-neutro">
+        <div class="kpi-val">
+          {% if totales.total_ingreso > 0 %}
+            {{ "%.1f"|format(totales.total_debajas / totales.total_ingreso * 100) }}%
+          {% else %}—{% endif %}
+        </div>
+        <div class="kpi-label">Tasa de merma</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Botones de exportación -->
+  <div class="d-flex gap-2 mb-3 flex-wrap">
+    <a href="/exportar/produccion/csv?fecha_ini={{ fecha_ini }}&fecha_fin={{ fecha_fin }}&area={{ area }}"
+       class="btn btn-sm btn-lgt-accent">
+      <i class="bi bi-filetype-csv"></i> Descargar CSV
+    </a>
+    <a href="/exportar/produccion/xlsx?fecha_ini={{ fecha_ini }}&fecha_fin={{ fecha_fin }}&area={{ area }}"
+       class="btn btn-sm btn-lgt-pan">
+      <i class="bi bi-file-earmark-spreadsheet"></i> Descargar XLSX
+    </a>
+    <small class="text-muted align-self-center">
+      <i class="bi bi-lock-fill"></i> Requiere clave de exportación
+    </small>
+  </div>
+
+  <!-- Tabla de resultados -->
+  <div class="card mb-3">
+    <div class="card-header py-2"><strong>Resultados por producto</strong>
+      <small class="text-muted ms-1">{{ fecha_ini }} → {{ fecha_fin }}</small>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Área</th>
+            <th class="text-end">Prod.</th>
+            <th class="text-end">Ventas</th>
+            <th class="text-end">Debajas</th>
+            <th class="text-end">Días</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in datos %}
+          <tr>
+            <td>{{ d.nombre }}</td>
+            <td>
+              <span class="badge"
+                style="background:{% if d.area=='Panaderia' %}var(--lgt-pan){% else %}var(--lgt-pastel){% endif %}">
+                {{ d.area }}
+              </span>
+            </td>
+            <td class="text-end">{{ "{:,}".format(d.ingreso) }}</td>
+            <td class="text-end fw-bold">{{ "{:,}".format(d.ventas) }}</td>
+            <td class="text-end text-warning">{{ "{:,}".format(d.debajas) }}</td>
+            <td class="text-end text-muted">{{ d.dias }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot class="table-light fw-bold">
+          <tr>
+            <td colspan="2">TOTAL</td>
+            <td class="text-end">{{ "{:,}".format(totales.total_ingreso) }}</td>
+            <td class="text-end">{{ "{:,}".format(totales.total_ventas) }}</td>
+            <td class="text-end">{{ "{:,}".format(totales.total_debajas) }}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  {% if tipo == 'con_estadisticas' %}
+  <!-- Sección estadísticas adicionales -->
+  <div class="card mb-3">
+    <div class="card-header py-2"><i class="bi bi-bar-chart"></i> <strong>Top 5 productos por ventas</strong></div>
+    <div class="list-group list-group-flush">
+      {% for d in top5 %}
+      <div class="list-group-item py-2 d-flex justify-content-between align-items-center">
+        <div>
+          <span class="badge bg-secondary me-2">{{ loop.index }}</span>
+          <strong>{{ d.nombre }}</strong>
+          <small class="text-muted ms-1">{{ d.area }}</small>
+        </div>
+        <span style="color:var(--lgt-accent)" class="fw-bold">{{ "{:,}".format(d.ventas) }} und</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if por_area %}
+  <div class="card mb-3">
+    <div class="card-header py-2"><i class="bi bi-pie-chart"></i> <strong>Ventas por área</strong></div>
+    <div class="card-body py-2">
+      {% set total_area = namespace(val=0) %}
+      {% for a, v in por_area.items() %}{% set total_area.val = total_area.val + v %}{% endfor %}
+      {% for a, v in por_area.items() %}
+      <div class="mb-2">
+        <div class="d-flex justify-content-between small mb-1">
+          <span>{{ a }}</span>
+          <span>{{ "{:,}".format(v) }} und
+            ({{ "%.1f"|format(v / total_area.val * 100 if total_area.val > 0 else 0) }}%)</span>
+        </div>
+        <div class="progress" style="height:10px">
+          <div class="progress-bar"
+               style="width:{{ (v / total_area.val * 100) if total_area.val > 0 else 0 }}%;
+                      background:{% if a=='Panaderia' %}var(--lgt-pan){% else %}var(--lgt-pastel){% endif %}">
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {% else %}
+  <div class="text-center text-muted py-4">
+    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+    No hay registros en el período seleccionado.
+  </div>
+  {% endif %}
+
+{% else %}
+<div class="text-center text-muted py-4">
+  <i class="bi bi-funnel fs-2 d-block mb-2"></i>
+  <p>Selecciona el período y genera el reporte.</p>
+</div>
+{% endif %}
+{% endblock %}

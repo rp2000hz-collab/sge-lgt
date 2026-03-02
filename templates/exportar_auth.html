@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Exportar datos — La Gran Tolima{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-center mt-5">
+  <div class="card" style="max-width:380px;width:100%">
+    <div class="card-header py-3 text-center" style="background:var(--lgt-nav);color:white">
+      <i class="bi bi-shield-lock-fill fs-3 d-block mb-1"></i>
+      <strong>Acceso a exportación</strong>
+    </div>
+    <div class="card-body py-4 px-4">
+      <p class="text-muted small text-center mb-3">
+        Los datos exportados incluyen información sensible del negocio.<br>
+        Ingresa la clave de acceso para continuar.
+      </p>
+      <form method="POST" action="/exportar?next={{ next_url | urlencode }}">
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Clave de exportación</label>
+          <input type="password" class="form-control" name="clave"
+                 placeholder="••••••" autocomplete="current-password"
+                 autofocus required>
+        </div>
+        <div class="d-grid">
+          <button type="submit" class="btn btn-lgt-accent">
+            <i class="bi bi-unlock-fill"></i> Acceder
+          </button>
+        </div>
+      </form>
+      <hr class="my-3">
+      <div class="text-center">
+        <a href="/" class="text-muted small">
+          <i class="bi bi-arrow-left"></i> Volver al inicio
+        </a>
+      </div>
+    </div>
+    <div class="card-footer py-2 text-center">
+      <small class="text-muted">
+        <i class="bi bi-info-circle"></i>
+        Los datos exportados incluyen campos privados (precio, venta COP).
+      </small>
+    </div>
+  </div>
+</div>
+
+<!-- Si ya tiene sesión abierta -->
+{% if session.export_auth %}
+<div class="text-center mt-3">
+  <span class="badge bg-success py-2 px-3">
+    <i class="bi bi-check-circle-fill"></i> Sesión de exportación activa
+  </span>
+  <br>
+  <a href="/exportar/cerrar" class="small text-muted mt-1 d-inline-block">Cerrar sesión</a>
+</div>
+{% endif %}
+{% endblock %}

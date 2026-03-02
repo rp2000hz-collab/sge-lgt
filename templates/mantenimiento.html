@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Mantenimiento de Equipos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+  <h5 class="mb-0 fw-bold"><i class="bi bi-tools"></i> Equipos</h5>
+  <a href="/equipos/nuevo" class="btn btn-sm btn-dark">
+    <i class="bi bi-plus-circle"></i> Agregar equipo
+  </a>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for cat, msg in messages %}
+<div class="alert alert-{{ 'success' if cat=='success' else 'warning' }} py-2 alert-dismissible">
+  {{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endfor %}
+{% endwith %}
+
+{% if alertas %}
+<div class="alert alert-danger py-2">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <strong>{{ alertas|length }} equipo{{ 's' if alertas|length>1 }} requieren atención</strong>
+</div>
+{% endif %}
+
+<!-- Lista de equipos -->
+{% set areas = equipos|map(attribute='area')|unique|list %}
+{% for area in areas %}
+<h6 class="text-muted mt-3 mb-2 border-bottom pb-1">{{ area }}</h6>
+{% for eq in equipos if eq.area == area %}
+{% set alerta = alertas|selectattr('id','eq',eq.id)|first %}
+<div class="card mb-2 {{ 'border-danger' if alerta and alerta.alerta=='vencido' else 'border-warning' if alerta else '' }}">
+  <div class="card-body py-2">
+    <div class="d-flex justify-content-between align-items-start">
+      <div>
+        <strong>{{ eq.nombre }}</strong>
+        <small class="text-muted d-block">{{ eq.marca }} — {{ eq.kwh_mes }} kWh/mes</small>
+        {% if eq.contacto_nombre %}
+        <small class="text-muted d-block">
+          <i class="bi bi-telephone"></i> {{ eq.contacto_nombre }}
+          {% if eq.contacto_telefono %} · {{ eq.contacto_telefono }}{% endif %}
+        </small>
+        {% endif %}
+      </div>
+      {% if alerta %}
+      <span class="badge {{ 'bg-danger' if alerta.alerta=='vencido' else 'bg-warning text-dark' if alerta.alerta=='proximo' else 'bg-secondary' }}">
+        {% if alerta.alerta == 'vencido' %}VENCIDO
+        {% elif alerta.alerta == 'proximo' %}{{ alerta.dias_restantes }}d
+        {% else %}SIN REG{% endif %}
+      </span>
+      {% else %}
+      <span class="badge bg-success">OK</span>
+      {% endif %}
+    </div>
+
+    {% if eq.observaciones %}
+    <small class="text-danger d-block mt-1">
+      <i class="bi bi-exclamation-circle"></i> {{ eq.observaciones[:100] }}{% if eq.observaciones|length > 100 %}...{% endif %}
+    </small>
+    {% endif %}
+
+    <div class="d-flex gap-2 mt-2 flex-wrap">
+      <button class="btn btn-sm btn-outline-dark"
+              data-bs-toggle="collapse"
+              data-bs-target="#mant_{{ eq.id }}">
+        <i class="bi bi-wrench"></i> Registrar
+      </button>
+      <a href="/mantenimiento/historial/{{ eq.id }}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-clock-history"></i> Historial
+      </a>
+      <a href="/equipos/editar/{{ eq.id }}" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-pencil"></i> Editar
+      </a>
+    </div>
+
+    <!-- Formulario registro mantenimiento -->
+    <div class="collapse mt-2" id="mant_{{ eq.id }}">
+      <form method="POST" action="/mantenimiento/log" class="bg-light p-2 rounded">
+        <input type="hidden" name="equipo_id" value="{{ eq.id }}">
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small mb-0">Fecha</label>
+            <input type="date" class="form-control form-control-sm fecha-hoy" name="fecha" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small mb-0">Tipo</label>
+            <select class="form-select form-select-sm" name="tipo">
+              <option value="preventivo">Preventivo</option>
+              <option value="correctivo">Correctivo</option>
+              <option value="revision">Revisión</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-2">
+          <textarea class="form-control form-control-sm" name="descripcion" rows="2"
+                    placeholder="¿Qué se hizo?" required></textarea>
+        </div>
+        <div class="mb-2">
+          <input type="text" class="form-control form-control-sm" name="responsable"
+                 placeholder="Responsable">
+        </div>
+        <button type="submit" class="btn btn-sm btn-dark w-100">
+          <i class="bi bi-check"></i> Guardar mantenimiento
+        </button>
+      </form>
+    </div>
+
+    <small class="text-muted d-block mt-1">
+      Último mant.: <strong>{{ eq.ultimo_mant or 'Sin registro' }}</strong>
+      &nbsp;|&nbsp; Frecuencia: {{ eq.freq_mant_dias }} días
+    </small>
+  </div>
+</div>
+{% endfor %}
+{% endfor %}
+
+<!-- Botón flotante agregar -->
+<div class="text-center mt-3 mb-4">
+  <a href="/equipos/nuevo" class="btn btn-dark">
+    <i class="bi bi-plus-circle"></i> Agregar nuevo equipo
+  </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.fecha-hoy').forEach(inp => {
+  if (!inp.value) inp.value = new Date().toISOString().split('T')[0];
+});
+</script>
+{% endblock %}

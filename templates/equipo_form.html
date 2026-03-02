@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} — La Gran Tolima{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mt-3 mb-3 gap-2">
+  <a href="/mantenimiento" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h5 class="mb-0 fw-bold"><i class="bi bi-tools"></i> {{ titulo }}</h5>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for cat, msg in messages %}
+<div class="alert alert-{{ 'success' if cat=='success' else 'warning' }} py-2 alert-dismissible">
+  {{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endfor %}
+{% endwith %}
+
+<form method="POST">
+  <!-- ── Datos básicos ─────────────────────────────── -->
+  <div class="card mb-3">
+    <div class="card-header py-2 fw-bold bg-light">
+      <i class="bi bi-info-circle"></i> Datos básicos
+    </div>
+    <div class="card-body py-2">
+      <div class="mb-2">
+        <label class="form-label small mb-0">Nombre del equipo *</label>
+        <input type="text" class="form-control form-control-sm" name="nombre"
+               value="{{ equipo.nombre if equipo else '' }}" required placeholder="Ej: Horno Horvipan">
+      </div>
+      <div class="row g-2 mb-2">
+        <div class="col-6">
+          <label class="form-label small mb-0">Marca</label>
+          <input type="text" class="form-control form-control-sm" name="marca"
+                 value="{{ equipo.marca if equipo else '' }}" placeholder="Ej: Maquipan">
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-0">Área</label>
+          <select class="form-select form-select-sm" name="area">
+            {% for opt in ['Producción','Cocina','Servicio','Panadería','Pastelería','Administración','Otro'] %}
+            <option value="{{ opt }}" {{ 'selected' if equipo and equipo.area==opt else '' }}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="row g-2 mb-2">
+        <div class="col-6">
+          <label class="form-label small mb-0">Número de serie</label>
+          <input type="text" class="form-control form-control-sm" name="numero_serie"
+                 value="{{ equipo.numero_serie if equipo else '' }}" placeholder="SN-...">
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-0">Fecha adquisición</label>
+          <input type="date" class="form-control form-control-sm" name="fecha_adquisicion"
+                 value="{{ equipo.fecha_adquisicion if equipo else '' }}">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Consumo energético ────────────────────────── -->
+  <div class="card mb-3">
+    <div class="card-header py-2 fw-bold bg-light">
+      <i class="bi bi-lightning-charge"></i> Consumo y mantenimiento
+    </div>
+    <div class="card-body py-2">
+      <div class="row g-2 mb-2">
+        <div class="col-6">
+          <label class="form-label small mb-0">Consumo (kWh/mes)</label>
+          <input type="number" step="0.1" min="0" class="form-control form-control-sm"
+                 name="kwh_mes" value="{{ equipo.kwh_mes if equipo else '' }}" placeholder="0.0">
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-0">Frecuencia mant. (días)</label>
+          <input type="number" min="1" class="form-control form-control-sm"
+                 name="freq_mant_dias" value="{{ equipo.freq_mant_dias if equipo else '90' }}"
+                 placeholder="90">
+        </div>
+      </div>
+      <div class="mb-2">
+        <label class="form-label small mb-0">Características técnicas</label>
+        <textarea class="form-control form-control-sm" name="caracteristicas" rows="3"
+                  placeholder="Potencia nominal, voltaje, corriente, modelo exacto, especificaciones...">{{ equipo.caracteristicas if equipo else '' }}</textarea>
+      </div>
+      <div class="mb-2">
+        <label class="form-label small mb-0">Observaciones / Estado actual</label>
+        <textarea class="form-control form-control-sm" name="observaciones" rows="2"
+                  placeholder="Notas sobre el estado, alertas, pendientes...">{{ equipo.observaciones if equipo else '' }}</textarea>
+      </div>
+      <div class="mb-0">
+        <label class="form-label small mb-0">Link ficha técnica / manual</label>
+        <input type="text" class="form-control form-control-sm" name="link_ficha"
+               value="{{ equipo.link_ficha if equipo else '' }}" placeholder="https://...">
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Contacto / Servicio técnico ──────────────── -->
+  <div class="card mb-3">
+    <div class="card-header py-2 fw-bold bg-light">
+      <i class="bi bi-telephone"></i> Contacto servicio técnico
+    </div>
+    <div class="card-body py-2">
+      <div class="mb-2">
+        <label class="form-label small mb-0">Nombre contacto</label>
+        <input type="text" class="form-control form-control-sm" name="contacto_nombre"
+               value="{{ equipo.contacto_nombre if equipo else '' }}" placeholder="Técnico o empresa">
+      </div>
+      <div class="row g-2 mb-0">
+        <div class="col-6">
+          <label class="form-label small mb-0">Teléfono</label>
+          <input type="tel" class="form-control form-control-sm" name="contacto_telefono"
+                 value="{{ equipo.contacto_telefono if equipo else '' }}" placeholder="3xx xxx xxxx">
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-0">Empresa</label>
+          <input type="text" class="form-control form-control-sm" name="contacto_empresa"
+                 value="{{ equipo.contacto_empresa if equipo else '' }}" placeholder="Ej: Maquipan S.A.">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-grid gap-2 mb-4">
+    <button type="submit" class="btn btn-dark btn-lg">
+      <i class="bi bi-check-circle-fill"></i>
+      {{ 'Guardar cambios' if equipo else 'Agregar equipo' }}
+    </button>
+    <a href="/mantenimiento" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

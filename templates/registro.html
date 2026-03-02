@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block title %}Registro {{ area }} — {{ fecha }}{% endblock %}
+
+{% block content %}
+<!-- Selector área y fecha -->
+<div class="d-flex gap-2 align-items-center mt-3 mb-2 flex-wrap">
+  <a href="/registro?area=Panaderia&fecha={{ fecha }}&turno={{ turno }}"
+     class="btn btn-sm {{ 'btn-lgt-pan' if area=='Panaderia' else 'btn-outline-lgt-pan' }}">
+    <i class="bi bi-bread-slice"></i> Panadería
+  </a>
+  <a href="/registro?area=Pasteleria&fecha={{ fecha }}&turno={{ turno }}"
+     class="btn btn-sm {% if area=='Pasteleria' %}btn-lgt-pastel{% else %}btn-outline-secondary{% endif %}">
+    <i class="bi bi-cake2"></i> Pastelería
+  </a>
+  <input type="date" id="fechaSelector" class="form-control form-control-sm w-auto"
+         value="{{ fecha }}"
+         onchange="window.location='/registro?area={{ area }}&fecha='+this.value+'&turno={{ turno }}'">
+</div>
+
+<!-- Selector de turno -->
+<div class="btn-group w-100 mb-3" role="group">
+  <a href="/registro?area={{ area }}&fecha={{ fecha }}&turno=manana"
+     class="btn btn-sm {{ 'btn-primary' if turno=='manana' else 'btn-outline-primary' }}">
+    <i class="bi bi-sunrise"></i> Mañana<br>
+    <small class="d-block" style="font-size:0.65rem">Inicio + Ingreso</small>
+  </a>
+  <a href="/registro?area={{ area }}&fecha={{ fecha }}&turno=tarde"
+     class="btn btn-sm {{ 'btn-info' if turno=='tarde' else 'btn-outline-info' }}">
+    <i class="bi bi-sunset"></i> Tarde<br>
+    <small class="d-block" style="font-size:0.65rem">Final + Debajas</small>
+  </a>
+  <a href="/registro?area={{ area }}&fecha={{ fecha }}&turno=todo"
+     class="btn btn-sm {{ 'btn-secondary' if turno=='todo' else 'btn-outline-secondary' }}">
+    <i class="bi bi-pencil-square"></i> Corrección<br>
+    <small class="d-block" style="font-size:0.65rem">Todos los campos</small>
+  </a>
+</div>
+
+<!-- Barra de búsqueda (siempre visible, útil en Corrección) -->
+<div class="input-group input-group-sm mb-2">
+  <span class="input-group-text"><i class="bi bi-search"></i></span>
+  <input type="text" id="buscarProducto" class="form-control"
+         placeholder="Buscar producto por nombre..." autocomplete="off"
+         oninput="filtrarProductos(this.value)">
+  <button class="btn btn-outline-secondary" type="button"
+          onclick="document.getElementById('buscarProducto').value='';filtrarProductos('')">
+    <i class="bi bi-x"></i>
+  </button>
+</div>
+
+<p class="text-muted small mb-2">
+  <strong id="totalVisible">{{ productos|length }}</strong> productos —
+  {% if turno == 'manana' %}turno <strong>mañana</strong>: Inicio e Ingreso
+  {% elif turno == 'tarde' %}turno <strong>tarde</strong>: Final y Debajas
+  {% else %}<strong>corrección</strong>: todos los campos
+  {% endif %}
+</p>
+
+<form method="POST" action="/registro/guardar" id="formRegistro">
+  <input type="hidden" name="fecha"  value="{{ fecha }}">
+  <input type="hidden" name="area"   value="{{ area }}">
+  <input type="hidden" name="turno"  value="{{ turno }}">
+  <input type="hidden" name="estado_form" id="estadoForm" value="completo">
+
+  <!-- Usuario -->
+  <div class="input-group input-group-sm mb-3">
+    <span class="input-group-text"><i class="bi bi-person"></i></span>
+    <input type="text" class="form-control" name="usuario"
+           placeholder="Tu nombre (opcional)">
+  </div>
+
+  <!-- Productos -->
+  {% for p in productos %}
+  {% set r = reg_existentes.get(p.id, {}) %}
+  {% set est = r.get('estado', '') if r else '' %}
+  <div class="card mb-2 producto-card {{ est }}" id="card_{{ p.id }}" data-nombre="{{ p.nombre|lower }}">
+    <div class="card-header py-2 d-flex justify-content-between align-items-center"
+         onclick="toggleCard({{ p.id }})" style="cursor:pointer;">
+      <span class="fw-semibold">{{ p.nombre }}</span>
+      <div class="d-flex align-items-center gap-1">
+        {% if est == 'completo' %}
+          <span class="badge badge-completo"><i class="bi bi-check-circle-fill"></i> completo</span>
+        {% elif est == 'borrador' %}
+          <span class="badge badge-borrador"><i class="bi bi-pencil"></i> borrador</span>
+        {% endif %}
+        <span class="badge bg-secondary" id="badge_{{ p.id }}">
+          {% if r %}{{ r.ingreso }} und
+          {% elif p.std_ingreso > 0 %}~{{ p.std_ingreso }}
+          {% else %}—{% endif %}
+        </span>
+      </div>
+    </div>
+    <div class="card-body py-2" id="body_{{ p.id }}"
+         {% if not r and not loop.first %}style="display:none"{% endif %}>
+
+      {% if p.std_ingreso > 0 %}
+      <small class="text-muted d-block mb-2">
+        <i class="bi bi-info-circle"></i> Estándar: <strong>{{ p.std_ingreso }}</strong> und/día
+      </small>
+      {% endif %}
+
+      <div class="row g-2">
+        {% if turno in ('manana', 'todo') %}
+        <div class="col-6">
+          <label class="form-label small mb-0 text-muted">Inicio</label>
+          <input type="number" min="0" class="form-control form-control-sm calc-input"
+                 name="inicio_{{ p.id }}" id="inicio_{{ p.id }}"
+                 value="{{ r.inicio if r else '' }}" placeholder="0"
+                 data-pid="{{ p.id }}" data-field="inicio">
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-0 text-muted">
+            Ingreso
+            {% if p.std_ingreso > 0 %}
+            <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-lgt-pan"
+                    onclick="document.getElementById('ingreso_{{ p.id }}').value={{ p.std_ingreso }};calcRow({{ p.id }})">usar std</button>
+            {% endif %}
+          </label>
+          <input type="number" min="0" class="form-control form-control-sm calc-input"
+                 name="ingreso_{{ p.id }}" id="ingreso_{{ p.id }}"
+                 value="{{ r.ingreso if r else '' }}"
+                 placeholder="{{ p.std_ingreso if p.std_ingreso else '0' }}"
+                 data-pid="{{ p.id }}" data-field="ingreso">
+        </div>
+        {% endif %}
+
+        {% if turno in ('tarde', 'todo') %}
+        <div class="col-6">
+          <label class="form-label small mb-0 text-muted">Final</label>
+          <input type="number" min="0" class="form-control form-control-sm calc-input"
+                 name="final_{{ p.id }}" id="final_{{ p.id }}"
+                 value="{{ r.final if r else '' }}" placeholder="0"
+                 data-pid="{{ p.id }}" data-field="final">
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-0 text-muted">Debajas (mermas)</label>
+          <input type="number" min="0" class="form-control form-control-sm calc-input"
+                 name="debajas_{{ p.id }}" id="debajas_{{ p.id }}"
+                 value="{{ r.debajas if r else '' }}" placeholder="0"
+                 data-pid="{{ p.id }}" data-field="debajas">
+        </div>
+        {% endif %}
+
+        <!-- Observaciones (siempre visible, campo de texto corto) -->
+        <div class="col-12">
+          <label class="form-label small mb-0 text-muted">Observaciones</label>
+          <input type="text" class="form-control form-control-sm"
+                 name="observaciones_{{ p.id }}" id="obs_{{ p.id }}"
+                 value="{{ r.observaciones if r else '' }}"
+                 placeholder="Ej: masa dura, cambio de receta...">
+        </div>
+      </div>
+
+      <!-- Resultado calculado -->
+      {% if turno == 'todo' %}
+      <div class="mt-2 p-2 rounded small text-center" style="background:#EAF3F0" id="calc_{{ p.id }}">
+        Total día: <strong id="ctotal_{{ p.id }}">—</strong>
+        &nbsp;|&nbsp; Vendidas: <strong style="color:var(--lgt-accent)" id="cventas_{{ p.id }}">—</strong>
+      </div>
+      {% elif r %}
+      <div class="mt-2 p-2 rounded small text-center text-muted" style="background:#F5F2EE">
+        {% if turno == 'manana' %}
+        Guardado: Inicio={{ r.inicio or 0 }} · Ingreso={{ r.ingreso or 0 }}
+        {% else %}
+        Guardado: Final={{ r.final or 0 }} · Debajas={{ r.debajas or 0 }} · Vendidas={{ r.ventas_und or 0 }}
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <p id="sinResultados" class="text-muted text-center py-3" style="display:none">
+    <i class="bi bi-search"></i> Ningún producto coincide.
+  </p>
+
+  <!-- Botones guardar -->
+  <div class="row g-2 mt-3 mb-2">
+    <div class="col-12">
+      <button type="submit" class="btn btn-lgt-accent btn-lg w-100 py-3"
+              onclick="document.getElementById('estadoForm').value='completo'">
+        <i class="bi bi-check-circle-fill"></i>
+        {% if turno == 'manana' %}Guardar turno Mañana (completo)
+        {% elif turno == 'tarde' %}Guardar turno Tarde (completo)
+        {% else %}Guardar corrección completa{% endif %}
+      </button>
+    </div>
+    <div class="col-12">
+      <button type="submit" class="btn btn-outline-secondary w-100"
+              onclick="document.getElementById('estadoForm').value='borrador'">
+        <i class="bi bi-pencil"></i> Guardar borrador (completar después)
+      </button>
+    </div>
+  </div>
+</form>
+
+<!-- Agregar nuevo producto -->
+<div class="card mt-3 border-secondary mb-4">
+  <div class="card-header py-2 text-secondary small fw-bold"
+       data-bs-toggle="collapse" data-bs-target="#formNuevo" style="cursor:pointer;">
+    <i class="bi bi-plus-circle"></i> Agregar producto nuevo
+  </div>
+  <div class="collapse" id="formNuevo">
+    <div class="card-body py-2">
+      <form method="POST" action="/registro/nuevo_producto">
+        <input type="hidden" name="area" value="{{ area }}">
+        <div class="mb-2">
+          <input type="text" class="form-control form-control-sm" name="nombre"
+                 placeholder="Nombre del producto" required>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <input type="number" class="form-control form-control-sm" name="std_ingreso"
+                   placeholder="Cant. estándar" min="0">
+          </div>
+          <div class="col-6">
+            <input type="number" class="form-control form-control-sm" name="precio_unit"
+                   placeholder="Precio $" min="0">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-sm btn-secondary w-100">Agregar</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function calcRow(pid) {
+  const ini = parseInt(document.getElementById('inicio_'+pid)?.value  || 0);
+  const ing = parseInt(document.getElementById('ingreso_'+pid)?.value || 0);
+  const fin = parseInt(document.getElementById('final_'+pid)?.value   || 0);
+  const deb = parseInt(document.getElementById('debajas_'+pid)?.value || 0);
+  const total  = ini + ing;
+  const ventas = Math.max(0, total - fin - deb);
+  const ct = document.getElementById('ctotal_'+pid);
+  const cv = document.getElementById('cventas_'+pid);
+  if (ct) ct.textContent = total  > 0 ? total+' und'  : '—';
+  if (cv) cv.textContent = ventas > 0 ? ventas+' und' : '—';
+  const badge = document.getElementById('badge_'+pid);
+  if (badge && ing > 0) badge.textContent = ing+' und';
+}
+
+function toggleCard(pid) {
+  const body = document.getElementById('body_'+pid);
+  body.style.display = body.style.display === 'none' ? '' : 'none';
+}
+
+function filtrarProductos(query) {
+  const q = query.trim().toLowerCase();
+  const cards = document.querySelectorAll('.producto-card');
+  let visibles = 0;
+  cards.forEach(card => {
+    const match = !q || (card.dataset.nombre || '').includes(q);
+    card.style.display = match ? '' : 'none';
+    if (match) visibles++;
+  });
+  document.getElementById('totalVisible').textContent = visibles;
+  document.getElementById('sinResultados').style.display = visibles === 0 ? '' : 'none';
+}
+
+document.querySelectorAll('.calc-input').forEach(inp => {
+  inp.addEventListener('input', () => calcRow(inp.dataset.pid));
+});
+
+// Calcular valores iniciales si hay datos
+document.querySelectorAll('.calc-input[data-field="inicio"]').forEach(inp => {
+  calcRow(inp.dataset.pid);
+});
+
+// Mostrar tarjetas con datos registrados
+document.querySelectorAll('.producto-card').forEach(card => {
+  const pid = card.id.replace('card_','');
+  const body = document.getElementById('body_'+pid);
+  if (!body) return;
+  const hasData = Array.from(card.querySelectorAll('input[type=number]'))
+    .some(i => i.value && parseInt(i.value) > 0);
+  if (hasData) body.style.display = '';
+});
+</script>
+{% endblock %}
